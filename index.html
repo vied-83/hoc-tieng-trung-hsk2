@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Từ số 0 đến HSK2 — Tự học tiếng Trung chuẩn HSK 3.0</title>
+<meta name="description" content="Khóa tự học tiếng Trung từ con số 0 đến HSK2 bằng tiếng Việt: phát âm pinyin, biến điệu, 29 bài học, 500 từ kèm âm Hán Việt, tập viết chữ Hán, chấm phát âm qua micro, ôn thẻ nhớ Leitner và thi thử 55 phút chuẩn HSK 3.0.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand-row">
+    <a class="brand" href="#trang-chu"><span class="seal" lang="zh">学</span><span>Từ số 0 đến HSK2</span></a>
+    <div class="tools">
+      <button id="audio-cfg-btn" class="tool-btn" type="button" title="Cài đặt giọng đọc và tốc độ">Giọng đọc</button>
+      <button id="theme-btn" class="tool-btn" type="button" title="Đổi giao diện Sáng / Tối">Sáng/Tối</button>
+    </div>
+  </div>
+  <nav id="nav" aria-label="Điều hướng chính">
+    <a href="#trang-chu">Hôm nay</a><a href="#lo-trinh">Lộ trình</a><a href="#phat-am">Phát âm</a><a href="#on-tap">Ôn tập</a><a href="#tu-vung">500 từ</a><a href="#thi-thu">Thi thử</a><a href="#tai-lieu">Tài liệu</a>
+  </nav>
+</header>
+<div id="audio-panel" class="audio-bar" hidden>
+  <div class="audio-bar-inner">
+    <label>Nguồn giọng:
+      <select id="tts-mode">
+        <option value="auto">Tự động (ưu tiên máy, dự phòng Online)</option>
+        <option value="online">Giọng từ điển Online (chuẩn Bắc Kinh)</option>
+        <option value="local">Chỉ dùng giọng có sẵn trên máy</option>
+      </select>
+    </label>
+    <label>Tốc độ:
+      <select id="tts-rate">
+        <option value="0.6">0.6x (Chậm rõ)</option>
+        <option value="0.8" selected>0.8x (Vừa phải)</option>
+        <option value="1">1.0x (Tự nhiên)</option>
+      </select>
+    </label>
+    <button type="button" class="say" data-say="你好，欢迎学习汉语！">Nghe thử</button>
+    <span id="voice-status" class="soft"></span>
+  </div>
+</div>
+<p id="voice-note" class="banner" hidden>Trình duyệt chưa có giọng tiếng Trung nội bộ — hệ thống đã tự động bật giọng đọc từ điển Online dự phòng (cần có mạng Internet).</p>
+<main id="app"><p>Đang tải bài học…</p></main>
+<script src="vendor/hanzi-writer.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
