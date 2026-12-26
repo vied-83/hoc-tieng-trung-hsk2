@@ -1,10 +1,11 @@
 'use strict';
 const KEY='hsk2v1', CFG_KEY='hsk2cfg1', DAY=864e5, GAPS=[0,1,3,7,14,30];
 let S={done:{},cards:{},log:[],py:true,vi:true};
-let CFG={ttsMode:'auto',rate:0.8,theme:''};
+let CFG={ttsMode:'auto',rate:0.8,theme:'',sbHidden:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 try{Object.assign(CFG,JSON.parse(localStorage.getItem(CFG_KEY)||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let updateNavBadges=()=>{};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}updateNavBadges()};
 const saveCfg=()=>{try{localStorage.setItem(CFG_KEY,JSON.stringify(CFG))}catch(e){}};
 
 let L=[],W=[],STROKES={},STROKE_REQ={},CHAR_PY={},examTimer=null;
@@ -17,15 +18,56 @@ const stripPunct=s=>String(s).replace(/[^\u4e00-\u9fffA-Za-z0-9]/g,'');
 const basePy=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ü/g,'v').replace(/[^a-z]/g,'');
 
 /* ---- giao diện sáng / tối ---- */
-function applyTheme(){
+function applyTheme(suppressAnim=false){
+  if(suppressAnim)document.body.classList.add('theme-switching');
   if(CFG.theme)document.documentElement.setAttribute('data-theme',CFG.theme);
   else document.documentElement.removeAttribute('data-theme');
+  if(suppressAnim){void document.body.offsetHeight;requestAnimationFrame(()=>document.body.classList.remove('theme-switching'))}
 }
 applyTheme();
 document.getElementById('theme-btn')?.addEventListener('click',()=>{
   const dark=document.documentElement.getAttribute('data-theme')==='dark'||(!CFG.theme&&matchMedia('(prefers-color-scheme:dark)').matches);
-  CFG.theme=dark?'light':'dark';saveCfg();applyTheme();
+  CFG.theme=dark?'light':'dark';saveCfg();applyTheme(true);
 });
+
+/* ---- thanh bên ẩn / hiện (desktop nhớ trạng thái, mobile dạng ngăn kéo) ---- */
+{
+  const sbBtn=document.getElementById('sb-btn'), sbClose=document.getElementById('sb-close'),
+    sbFootHide=document.getElementById('sb-foot-hide'), sbBackdrop=document.getElementById('sb-backdrop'),
+    mqMobile=matchMedia('(max-width:899px)');
+  let mobileOpen=false;
+  const syncSidebar=()=>{
+    const mob=mqMobile.matches;
+    document.body.classList.toggle('sb-collapsed',!mob&&!!CFG.sbHidden);
+    document.body.classList.toggle('sb-mobile-open',mob&&mobileOpen);
+    const open=mob?mobileOpen:!CFG.sbHidden;
+    if(sbBtn){
+      sbBtn.setAttribute('aria-expanded',String(open));
+      sbBtn.title=open?'Ẩn thanh bên':'Hiện thanh bên';
+    }
+  };
+  const toggleSidebar=()=>{
+    if(mqMobile.matches){mobileOpen=!mobileOpen;syncSidebar()}
+    else{CFG.sbHidden=!CFG.sbHidden;saveCfg();syncSidebar()}
+  };
+  const hideSidebar=()=>{
+    if(mqMobile.matches){if(mobileOpen){mobileOpen=false;syncSidebar()}}
+    else if(!CFG.sbHidden){CFG.sbHidden=true;saveCfg();syncSidebar()}
+  };
+  sbBtn?.addEventListener('click',toggleSidebar);
+  sbClose?.addEventListener('click',hideSidebar);
+  sbFootHide?.addEventListener('click',hideSidebar);
+  sbBackdrop?.addEventListener('click',()=>{mobileOpen=false;syncSidebar()});
+  document.getElementById('nav')?.addEventListener('click',e=>{
+    if(mqMobile.matches&&e.target.closest('a')){mobileOpen=false;syncSidebar()}
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&mqMobile.matches&&mobileOpen){mobileOpen=false;syncSidebar();sbBtn?.focus()}
+  });
+  mqMobile.addEventListener?.('change',()=>{if(!mqMobile.matches)mobileOpen=false;syncSidebar()});
+  syncSidebar();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.remove('no-anim')));
+}
 
 /* ---- hệ thống giọng đọc 2 tầng (giọng máy + giọng từ điển Online dự phòng) ---- */
 let voice=null, cloudAudio=null;
@@ -519,13 +561,29 @@ function resources(){
   <p class="soft" style="margin-top:14px">Giấy phép mã nguồn mở: Dữ liệu nét chữ theo <a href="vendor/stroke-data-LICENSE.txt" target="_blank">Arphic Public License</a>; thư viện Hanzi Writer theo <a href="vendor/hanzi-writer-LICENSE.txt" target="_blank">giấy phép MIT</a>.</p>`;
 }
 
+updateNavBadges=()=>{
+  if(!L.length)return;
+  const doneCnt=Object.keys(S.done).length, dueCnt=dueWords().length, pct=Math.round(doneCnt/L.length*100);
+  const nd=document.getElementById('nav-done'), nb=document.getElementById('nav-due'),
+    pp=document.getElementById('sb-prog-pct'), pb=document.getElementById('sb-prog-bar');
+  if(nd)nd.textContent=`${doneCnt}/${L.length}`;
+  if(nb){nb.textContent=String(dueCnt);nb.hidden=!dueCnt}
+  if(pp)pp.textContent=`${pct}%`;
+  if(pb)pb.style.width=`${pct}%`;
+};
+
 const routes={'trang-chu':home,'lo-trinh':roadmap,'phat-am':pron,'on-tap':review,'tu-vung':vocab,'thi-thu':exam,'tai-lieu':resources};
 function route(){
   stopExamTimer();
   const h=location.hash.slice(1)||'trang-chu';
   document.getElementById('wd')?.remove();
   document.getElementById('pd')?.remove();
-  $$('#nav a',document).forEach(a=>a.classList.toggle('on',a.hash==='#'+h));
+  const navKey=/^bai-\d+$/.test(h)?'lo-trinh':(routes[h]?h:'trang-chu');
+  $$('#nav a',document).forEach(a=>{
+    const on=a.hash==='#'+navKey;
+    a.classList.toggle('on',on);
+    if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+  });
   const m=h.match(/^bai-(\d+)$/);m?lesson(+m[1]-1):(routes[h]||home)();scrollTo(0,0);
 }
 fetch('data/lessons.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
@@ -539,5 +597,6 @@ fetch('data/lessons.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
     l.dialog.forEach(d=>collect(d[1]));
     l.grammar.forEach(g=>g.x.forEach(([seg])=>collect(seg)));
   });
+  updateNavBadges();
   addEventListener('hashchange',route);route();
 }).catch(()=>{app.innerHTML='<div class="card"><p>Không tải được dữ liệu bài học. Nếu bạn mở file trực tiếp từ máy, hãy chạy máy chủ tĩnh (ví dụ <code>python3 -m http.server 8123</code> trong thư mục <code>public</code>) hoặc mở đường dẫn trên Vercel.</p></div>'});
