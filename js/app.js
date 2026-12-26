@@ -346,8 +346,8 @@ const nextLesson=()=>L.findIndex((l,i)=>!S.done[i]);
 
 function home(){
   const n=nextLesson(),done=Object.keys(S.done).length,learned=Object.keys(S.cards).length,due=dueWords().length;
-  app.innerHTML=`<h1>${done?'Học tiếp nào':'Bắt đầu từ chữ đầu tiên'}</h1>
-  <p>Khóa tự học tiếng Trung từ số 0 đến HSK 2 bằng tiếng Việt: phát âm & biến điệu, ${L.length} bài học tình huống, đủ ${W.length} từ vựng chuẩn <b>HSK 3.0</b> kèm âm Hán Việt, chấm phát âm qua micro, tập viết nét chữ và thi thử 55 phút.</p>
+  app.innerHTML=`<div class="hero-head"><picture class="hero-logo"><source srcset="logo.png" media="(prefers-reduced-motion: reduce)"><img src="logo.gif" alt="Biểu trưng Từ số 0 đến HSK2" width="84" height="116" decoding="async"></picture><div class="hero-copy"><h1>${done?'Học tiếp nào':'Bắt đầu từ chữ đầu tiên'}</h1>
+  <p style="margin:0">Khóa tự học tiếng Trung từ số 0 đến HSK 2 bằng tiếng Việt: phát âm & biến điệu, ${L.length} bài học tình huống, đủ ${W.length} từ vựng chuẩn <b>HSK 3.0</b> kèm âm Hán Việt, chấm phát âm qua micro, tập viết nét chữ và thi thử 55 phút.</p></div></div>
   <div class="card"><div class="row" style="justify-content:space-between"><b>${done}/${L.length} bài hoàn thành · ${learned}/${W.length} từ đang ôn</b><span class="badge">${due} thẻ đến hạn hôm nay</span></div><div class="bar" style="margin:10px 0 16px"><i style="width:${done/L.length*100}%"></i></div>
   <div class="row">${!done?'<a class="btn primary" href="#phat-am">1. Học phát âm trước</a>':''}<a class="btn ${done?'primary':''}" href="#bai-${(n<0?0:n)+1}">${n<0?'Xem lại bài 1':`Vào bài ${n+1}: ${esc(L[n].title)}`}</a>${due?`<a class="btn jade-btn" href="#on-tap">Ôn ngay ${due} thẻ</a>`:''}<a class="btn" href="#thi-thu">Thi thử HSK 2</a></div></div>
   <h2>Một buổi học 45–60 phút hiệu quả</h2>
