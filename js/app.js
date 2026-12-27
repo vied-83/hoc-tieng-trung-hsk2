@@ -1111,3 +1111,432 @@ fetch('data/lessons.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
   updateNavBadges();
   addEventListener('hashchange',route);route();
 }).catch(()=>{app.innerHTML='<div class="card"><p>Không tải được dữ liệu bài học. Nếu bạn mở tệp trực tiếp từ máy, hãy chạy máy chủ tĩnh (ví dụ <code>python3 -m http.server 8126</code> trong thư mục <code>public</code>) hoặc mở đường dẫn trên Vercel.</p></div>'});
+
+/* ---- Bong bóng Chat Giáo viên tiếng Trung AI (Gemini Streaming) ---- */
+{
+  const AI_KEY='hsk3ai1';
+  const SCENARIOS={
+    tutor:{
+      sub:'Hỏi đáp từ vựng, sửa câu & ngữ pháp',
+      greet:'🇨🇳 Chữ Hán: 你好！我是你的汉语老师。今天想练习什么？\n🔤 Pinyin: Nǐ hǎo! Wǒ shì nǐ de Hànyǔ lǎoshī. Jīntiān xiǎng liànxí shénme?\n🇻🇳 Nghĩa: Xin chào! Cô là giáo viên tiếng Trung của bạn. Hôm nay bạn muốn luyện nội dung gì nào?',
+      chips:['Phân biệt 不 và 没','Sửa câu: 我很喜欢吃中国菜','Đặt câu với 把','Hỏi bài đang học']
+    },
+    shop:{
+      sub:'Đóng vai: Chủ cửa hàng bán quần áo',
+      greet:'🇨🇳 Chữ Hán: 欢迎光临！你想买什么衣服？随便看看吧！\n🔤 Pinyin: Huānyíng guānglín! Nǐ xiǎng mǎi shénme yīfu? Suíbiàn kànkan ba!\n🇻🇳 Nghĩa: Chào mừng quý khách! Bạn muốn mua quần áo gì? Cứ tự nhiên xem nhé!\n💡 Gợi ý đáp: 我想买一件衬衫 (Wǒ xiǎng mǎi yí jiàn chènshān — Tôi muốn mua 1 chiếc áo sơ mi)',
+      chips:['我想买一件衬衫。','这件多少钱？','太贵了，便宜一点儿吧！','可以试一下吗？']
+    },
+    taxi:{
+      sub:'Đóng vai: Bác tài xế taxi Bắc Kinh',
+      greet:'🇨🇳 Chữ Hán: 你好，请上车！请问你要去哪儿？\n🔤 Pinyin: Nǐ hǎo, qǐng shàng chē! Qǐngwèn nǐ yào qù nǎr?\n🇻🇳 Nghĩa: Xin chào, mời lên xe! Cho hỏi bạn muốn đi đâu?\n💡 Gợi ý đáp: 师傅，我去机场 (Shīfu, wǒ qù jīchǎng — Bác tài ơi, cho tôi đi sân bay)',
+      chips:['师傅，我去北京机场。','大概需要多长时间？','请开快一点儿。','多少钱？我用手机付。']
+    },
+    food:{
+      sub:'Đóng vai: Nhân viên phục vụ nhà hàng',
+      greet:'🇨🇳 Chữ Hán: 欢迎光临！请问几位？这是菜单，你想点什么菜？\n🔤 Pinyin: Huānyíng guānglín! Qǐngwèn jǐ wèi? Zhè shì càidān, nǐ xiǎng diǎn shénme cài?\n🇻🇳 Nghĩa: Chào mừng quý khách! Cho hỏi đi mấy người ạ? Đây là thực đơn, bạn muốn gọi món gì?\n💡 Gợi ý đáp: 两位，我要一碗牛肉面 (Liǎng wèi, wǒ yào yì wǎn niúròumiàn — 2 người, cho tôi 1 bát mì bò)',
+      chips:['两位，我想看一下菜单。','我要一碗牛肉面，不要太辣。','请给我一杯冰水。','服务员，买单！']
+    },
+    interview:{
+      sub:'Đóng vai: Nhà tuyển dụng phỏng vấn',
+      greet:'🇨🇳 Chữ Hán: 你好，请坐！先用汉语简单介绍一下你自己吧。\n🔤 Pinyin: Nǐ hǎo, qǐng zuò! Xiān yòng Hànyǔ jiǎndān jièshào yíxià nǐ zìjǐ ba.\n🇻🇳 Nghĩa: Xin chào, mời ngồi! Trước tiên bạn hãy tự giới thiệu ngắn gọn về bản thân bằng tiếng Trung nhé.\n💡 Gợi ý đáp: 你好，我叫…，我学汉语一年了 (Nǐ hǎo, wǒ jiào…, wǒ xué Hànyǔ yì nián le)',
+      chips:['你好！我来自越南，今年二十二岁。','我学汉语已经一年多了。','我喜欢跟中国人交流。','请问上班时间是怎么安排的？']
+    },
+    friend:{
+      sub:'Đóng vai: Tiểu Minh — bạn mới quen',
+      greet:'🇨🇳 Chữ Hán: 嗨，你好！我叫小明。很高兴认识你，你平时喜欢做什么？\n🔤 Pinyin: Hāi, nǐ hǎo! Wǒ jiào Xiǎomíng. Hěn gāoxìng rènshi nǐ, nǐ píngshí xǐhuan zuò shénme?\n🇻🇳 Nghĩa: Chào bạn! Mình tên là Tiểu Minh. Rất vui được làm quen, lúc rảnh bạn thích làm gì?\n💡 Gợi ý đáp: 我喜欢听音乐和看电影 (Wǒ xǐhuan tīng yīnyuè hé kàn diànyǐng)',
+      chips:['你好小明！我喜欢听音乐和旅游。','这个周末你有什么打算？','今天天气真不错！','你平时怎么学外语？']
+    }
+  };
+
+  const fab=document.getElementById('ai-fab'),
+    panel=document.getElementById('ai-panel'),
+    closeBtn=document.getElementById('ai-close-btn'),
+    pyBtn=document.getElementById('ai-py-btn'),
+    clearBtn=document.getElementById('ai-clear-btn'),
+    scSel=document.getElementById('ai-scenario'),
+    lvSel=document.getElementById('ai-level'),
+    subEl=document.getElementById('ai-sub'),
+    msgsEl=document.getElementById('ai-msgs'),
+    chipsEl=document.getElementById('ai-chips'),
+    formEl=document.getElementById('ai-form'),
+    inputEl=document.getElementById('ai-input'),
+    micBtnEl=document.getElementById('ai-mic-btn'),
+    sendBtnEl=document.getElementById('ai-send-btn');
+
+  if(fab&&panel){
+    let aiState={open:false,showPy:true,scenario:'tutor',level:2,threads:{}};
+    try{
+      const saved=JSON.parse(localStorage.getItem(AI_KEY)||'{}');
+      if(saved&&typeof saved==='object'){
+        if(typeof saved.showPy==='boolean')aiState.showPy=saved.showPy;
+        if(saved.scenario&&SCENARIOS[saved.scenario])aiState.scenario=saved.scenario;
+        if([1,2,3].includes(Number(saved.level)))aiState.level=Number(saved.level);
+        if(saved.threads&&typeof saved.threads==='object')aiState.threads=saved.threads;
+      }
+    }catch(e){}
+
+    const saveAi=()=>{
+      try{
+        localStorage.setItem(AI_KEY,JSON.stringify({
+          showPy:aiState.showPy,
+          scenario:aiState.scenario,
+          level:aiState.level,
+          threads:aiState.threads
+        }));
+      }catch(e){}
+    };
+
+    const getThread=sc=>{
+      if(!aiState.threads[sc]||!Array.isArray(aiState.threads[sc].msgs)){
+        aiState.threads[sc]={id:'',msgs:[]};
+      }
+      return aiState.threads[sc];
+    };
+
+    const inlineFmt=str=>esc(str).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+    const extractZhForAudio=raw=>{
+      const lines=String(raw||'').split('\n');
+      const zhParts=[];
+      for(const ln of lines){
+        const m=ln.match(/^(?:🇨🇳\s*)?(?:Chữ Hán|Tiếng Trung)\s*[:：]\s*(.+)$/i);
+        if(m){
+          const onlyZh=m[1].replace(/[A-Za-zÀ-ỹ0-9()[\]]+/g,' ').trim();
+          if(/[\u4e00-\u9fff]/.test(onlyZh))zhParts.push(m[1].trim());
+        }
+      }
+      if(zhParts.length)return zhParts.join(' ');
+      const fallback=(String(raw||'').match(/[\u4e00-\u9fff][，。！？、；：,\s\u4e00-\u9fff]{0,80}/g)||[]).join(' ').trim();
+      return fallback.slice(0,120);
+    };
+
+    const formatBotHtml=(raw,withTools=true)=>{
+      const lines=String(raw||'').split('\n');
+      const out=[];
+      for(const rawLn of lines){
+        const ln=rawLn.trim();
+        if(!ln)continue;
+        let m;
+        if((m=ln.match(/^(?:✏️\s*)?Sửa(?:\s+câu|\s+lỗi)?\s*[:：]\s*(.+)$/i))){
+          out.push(`<div class="ai-line-fix"><b>✏️ Sửa câu:</b> ${inlineFmt(m[1])}</div>`);
+        }else if((m=ln.match(/^(?:🇨🇳\s*)?Chữ Hán\s*[:：]\s*(.+)$/i))){
+          out.push(`<div class="ai-line-zh" lang="zh">${inlineFmt(m[1])}</div>`);
+        }else if((m=ln.match(/^(?:🔤\s*)?Pinyin\s*[:：]\s*(.+)$/i))){
+          out.push(`<div class="ai-line-py">${inlineFmt(m[1])}</div>`);
+        }else if((m=ln.match(/^(?:🇻🇳\s*)?Nghĩa(?:\s+Việt|\s+tiếng\s+Việt)?\s*[:：]\s*(.+)$/i))){
+          out.push(`<div class="ai-line-vi">${inlineFmt(m[1])}</div>`);
+        }else if((m=ln.match(/^(?:💡\s*)?Gợi ý(?:\s+đáp)?\s*[:：]\s*(.+)$/i))){
+          out.push(`<div class="ai-line-tip"><b>💡 Gợi ý:</b> ${inlineFmt(m[1])}</div>`);
+        }else{
+          out.push(`<div class="ai-line-plain">${inlineFmt(ln)}</div>`);
+        }
+      }
+      if(withTools){
+        const zh=extractZhForAudio(raw);
+        if(zh){
+          const shortZh=zh.replace(/\s+/g,'').slice(0,48);
+          out.push(`<div class="ai-msg-tools"><button type="button" class="say" data-say="${esc(zh)}">Nghe câu</button><button type="button" class="say" data-pron="${esc(shortZh)}" data-vi="Đọc lại theo câu của Giáo viên AI">Đọc thử</button></div>`);
+        }
+      }
+      return out.join('');
+    };
+
+    const currentLessonContext=()=>{
+      const m=(location.hash||'').slice(1).match(/^bai-(\d+)$/);
+      if(!m)return'';
+      const idx=+m[1]-1;
+      const item=L[idx];
+      return item?`Bài ${idx+1} (HSK ${item.level}): ${item.title}`:'';
+    };
+
+    const syncPyUi=()=>{
+      panel.classList.toggle('hide-ai-py',!aiState.showPy);
+      pyBtn.textContent=aiState.showPy?'Pinyin: Bật':'Pinyin: Ẩn';
+      pyBtn.classList.toggle('off',!aiState.showPy);
+    };
+
+    const renderChips=()=>{
+      const sc=SCENARIOS[aiState.scenario]||SCENARIOS.tutor;
+      const chips=[...sc.chips];
+      const lctx=currentLessonContext();
+      if(aiState.scenario==='tutor'&&lctx){
+        chips[3]=`Giảng nhanh từ vựng ${lctx.split(':')[0]}`;
+      }
+      chipsEl.innerHTML=chips.map(c=>`<button type="button" class="ai-chip" data-chip="${esc(c)}">${esc(c)}</button>`).join('');
+    };
+
+    const scrollBottom=()=>{msgsEl.scrollTop=msgsEl.scrollHeight};
+
+    const renderThread=()=>{
+      const sc=SCENARIOS[aiState.scenario]||SCENARIOS.tutor;
+      subEl.textContent=sc.sub;
+      scSel.value=aiState.scenario;
+      lvSel.value=String(aiState.level);
+      const th=getThread(aiState.scenario);
+      const items=[];
+      items.push(`<div class="ai-msg bot" tabindex="0">${formatBotHtml(sc.greet,true)}</div>`);
+      for(const m of th.msgs){
+        if(m.role==='user'){
+          items.push(`<div class="ai-msg user">${esc(m.content)}</div>`);
+        }else if(m.role==='error'){
+          items.push(`<div class="ai-msg bot err">${esc(m.content)}</div>`);
+        }else{
+          items.push(`<div class="ai-msg bot" tabindex="0">${formatBotHtml(m.content,true)}</div>`);
+        }
+      }
+      msgsEl.innerHTML=items.join('');
+      renderChips();
+      scrollBottom();
+    };
+
+    const togglePanel=forceOpen=>{
+      const next=typeof forceOpen==='boolean'?forceOpen:!panel.classList.contains('open');
+      panel.classList.toggle('open',next);
+      panel.setAttribute('aria-hidden',String(!next));
+      fab.setAttribute('aria-expanded',String(next));
+      if(next){
+        renderChips();
+        scrollBottom();
+        setTimeout(()=>inputEl?.focus(),180);
+      }
+    };
+
+    fab.addEventListener('click',()=>togglePanel());
+    closeBtn?.addEventListener('click',()=>togglePanel(false));
+    document.addEventListener('keydown',e=>{
+      if(e.key==='Escape'&&panel.classList.contains('open')&&!document.getElementById('pd')&&!document.getElementById('wd')){
+        togglePanel(false);
+        fab.focus();
+      }
+    });
+
+    pyBtn?.addEventListener('click',()=>{
+      aiState.showPy=!aiState.showPy;
+      saveAi();
+      syncPyUi();
+    });
+
+    scSel?.addEventListener('change',()=>{
+      aiState.scenario=SCENARIOS[scSel.value]?scSel.value:'tutor';
+      saveAi();
+      renderThread();
+    });
+
+    lvSel?.addEventListener('change',()=>{
+      aiState.level=[1,2,3].includes(+lvSel.value)?+lvSel.value:2;
+      saveAi();
+    });
+
+    clearBtn?.addEventListener('click',()=>{
+      aiState.threads[aiState.scenario]={id:'',msgs:[]};
+      saveAi();
+      renderThread();
+      inputEl?.focus();
+    });
+
+    let activeAbort=null;
+
+    const autoGrow=()=>{
+      if(!inputEl)return;
+      inputEl.style.height='auto';
+      inputEl.style.height=Math.min(96,inputEl.scrollHeight)+'px';
+    };
+    inputEl?.addEventListener('input',autoGrow);
+    inputEl?.addEventListener('keydown',e=>{
+      if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
+        e.preventDefault();
+        formEl?.requestSubmit();
+      }
+    });
+
+    chipsEl?.addEventListener('click',e=>{
+      const b=e.target.closest('[data-chip]');
+      if(!b||activeAbort)return;
+      inputEl.value=b.dataset.chip;
+      autoGrow();
+      formEl?.requestSubmit();
+    });
+
+    addEventListener('hashchange',()=>{if(panel.classList.contains('open'))renderChips()});
+
+    /* Nhập tiếng Trung bằng giọng nói ngay trong ô chat */
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(SR&&micBtnEl){
+      micBtnEl.hidden=false;
+      let chatRec=null,chatListening=false;
+      micBtnEl.addEventListener('click',()=>{
+        if(chatListening){try{chatRec?.stop()}catch(e){}return}
+        chatRec=new SR();
+        chatRec.lang='zh-CN';
+        chatRec.interimResults=false;
+        chatListening=true;
+        micBtnEl.classList.add('mic-pulse');
+        micBtnEl.title='Đang nghe tiếng Trung… (bấm để dừng)';
+        chatRec.onresult=ev=>{
+          const text=ev.results?.[0]?.[0]?.transcript||'';
+          if(text){
+            inputEl.value=(inputEl.value?inputEl.value+' ':'')+text;
+            autoGrow();
+            inputEl.focus();
+          }
+        };
+        chatRec.onend=()=>{
+          chatListening=false;
+          micBtnEl.classList.remove('mic-pulse');
+          micBtnEl.title='Nói tiếng Trung qua Micro';
+        };
+        chatRec.onerror=()=>{
+          chatListening=false;
+          micBtnEl.classList.remove('mic-pulse');
+        };
+        try{chatRec.start()}catch(e){chatListening=false;micBtnEl.classList.remove('mic-pulse')}
+      });
+    }
+
+    async function sendChatMessage(rawText){
+      const text=String(rawText||'').trim();
+      if(!text)return;
+      if(activeAbort){activeAbort.abort();activeAbort=null;return}
+
+      const scKey=aiState.scenario;
+      const sc=SCENARIOS[scKey]||SCENARIOS.tutor;
+      const th=getThread(scKey);
+      const historyForApi=[
+        {role:'assistant',content:sc.greet},
+        ...th.msgs.filter(m=>m.role==='user'||m.role==='assistant').slice(-10)
+      ];
+
+      th.msgs.push({role:'user',content:text});
+      if(th.msgs.length>24)th.msgs=th.msgs.slice(-24);
+      saveAi();
+
+      const userDiv=document.createElement('div');
+      userDiv.className='ai-msg user';
+      userDiv.textContent=text;
+      msgsEl.appendChild(userDiv);
+
+      const botDiv=document.createElement('div');
+      botDiv.className='ai-msg bot';
+      botDiv.tabIndex=0;
+      botDiv.innerHTML='<span class="ai-typing"><i></i><i></i><i></i> Cô giáo đang soạn…</span>';
+      msgsEl.appendChild(botDiv);
+      scrollBottom();
+
+      inputEl.value='';
+      autoGrow();
+
+      const ctrl=new AbortController();
+      activeAbort=ctrl;
+      sendBtnEl.textContent='Dừng';
+
+      let fullReply='';
+      try{
+        const resp=await fetch('/api/chat',{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          signal:ctrl.signal,
+          body:JSON.stringify({
+            message:text,
+            level:aiState.level,
+            scenario:scKey,
+            lessonTitle:currentLessonContext(),
+            previousInteractionId:th.id||'',
+            history:historyForApi
+          })
+        });
+
+        const ctype=(resp.headers.get('content-type')||'').toLowerCase();
+        if(!resp.ok){
+          let errMsg='';
+          if(ctype.includes('application/json')){
+            const j=await resp.json().catch(()=>({}));
+            errMsg=j.error||'';
+          }
+          if(!errMsg){
+            errMsg=(resp.status===404||resp.status===501)
+              ?'Máy chủ tĩnh nội bộ không chạy Serverless API. Sau khi đẩy lên Vercel (totrang99.vercel.app), Cô giáo AI sẽ trả lời trực tiếp bằng GEMINI_API_KEY của bạn!'
+              :`Không gọi được Giáo viên AI (mã ${resp.status}). Bạn hãy thử lại sau giây lát nhé.`;
+          }
+          throw new Error(errMsg);
+        }
+
+        if(!resp.body||!ctype.includes('text/event-stream')){
+          throw new Error('Phản hồi từ máy chủ không đúng định dạng luồng trực tiếp (SSE).');
+        }
+
+        const reader=resp.body.getReader();
+        const decoder=new TextDecoder();
+        let buf='';
+
+        const handleSseLine=line=>{
+          const tr=line.trim();
+          if(!tr.startsWith('data:'))return;
+          const payload=tr.slice(5).trim();
+          if(!payload||payload==='[DONE]')return;
+          let obj;
+          try{obj=JSON.parse(payload)}catch(e){return}
+          if(obj.id&&typeof obj.id==='string'){
+            th.id=obj.id;
+          }
+          if(obj.t){
+            fullReply+=obj.t;
+            botDiv.innerHTML=formatBotHtml(fullReply,false);
+            scrollBottom();
+          }
+          if(obj.err){
+            throw new Error(obj.err);
+          }
+        };
+
+        while(true){
+          const {done,value}=await reader.read();
+          if(done)break;
+          buf+=decoder.decode(value,{stream:true});
+          const lines=buf.split('\n');
+          buf=lines.pop()||'';
+          for(const ln of lines)handleSseLine(ln);
+        }
+        buf+=decoder.decode();
+        if(buf.trim()){
+          for(const ln of buf.split('\n'))handleSseLine(ln);
+        }
+
+        if(!fullReply.trim()){
+          throw new Error('Cô giáo AI chưa trả về nội dung. Bạn hãy thử gửi lại câu hỏi nhé!');
+        }
+
+        botDiv.innerHTML=formatBotHtml(fullReply,true);
+        th.msgs.push({role:'assistant',content:fullReply});
+        if(th.msgs.length>24)th.msgs=th.msgs.slice(-24);
+        saveAi();
+        scrollBottom();
+      }catch(err){
+        if(err&&err.name==='AbortError'){
+          if(fullReply.trim()){
+            botDiv.innerHTML=formatBotHtml(fullReply,true);
+            th.msgs.push({role:'assistant',content:fullReply});
+            saveAi();
+          }else{
+            botDiv.remove();
+          }
+        }else{
+          const msg=(err&&err.message)||'Kết nối mạng bị gián đoạn, bạn hãy thử lại nhé.';
+          botDiv.classList.add('err');
+          botDiv.textContent=msg;
+        }
+        scrollBottom();
+      }finally{
+        activeAbort=null;
+        sendBtnEl.textContent='Gửi';
+      }
+    }
+
+    formEl?.addEventListener('submit',e=>{
+      e.preventDefault();
+      sendChatMessage(inputEl.value);
+    });
+
+    syncPyUi();
+    renderThread();
+  }
+}
