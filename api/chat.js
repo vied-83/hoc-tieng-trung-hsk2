@@ -1,14 +1,12 @@
-'use strict';
-
 /**
- * Vercel Serverless Function: /api/chat
+ * Vercel Function (Web Standard Request/Response Streaming): /api/chat
  * Cầu nối bảo mật gọi Gemini Interactions API (streaming SSE) bằng GEMINI_API_KEY trên Vercel.
  */
 
 const MODELS = ['gemini-helium', 'gemini-3.5-flash-lite'];
 const API_ENDPOINTS = [
-  'https://generativelanguage.googleapis.com/v1/interactions',
-  'https://generativelanguage.googleapis.com/v1beta/interactions'
+  'https://generativelanguage.googleapis.com/v1/interactions?alt=sse',
+  'https://generativelanguage.googleapis.com/v1beta/interactions?alt=sse'
 ];
 
 const LEVEL_GUIDES = {
@@ -100,6 +98,7 @@ async function openGeminiStream({ apiKey, model, endpoint, systemInstruction, in
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      'Accept': 'text/event-stream',
       'x-goog-api-key': apiKey,
       'Api-Revision': '2026-05-20'
     },
@@ -118,48 +117,41 @@ function friendlyErrorMessage(status, rawText) {
   return `Không thể kết nối tới Gemini lúc này (mã ${status}). Bạn hãy thử gửi lại sau ít giây nhé.`;
 }
 
-module.exports = async function handler(req, res) {
-  if (req.method === 'OPTIONS') {
-    res.statusCode = 204;
-    res.end();
-    return;
-  }
+function jsonResponse(obj, status = 200) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8' }
+  });
+}
 
-  if (req.method !== 'POST') {
-    res.statusCode = 405;
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.end(JSON.stringify({ error: 'Chỉ hỗ trợ phương thức POST.' }));
-    return;
-  }
+export async function OPTIONS() {
+  return new Response(null, { status: 204 });
+}
 
+export async function POST(request) {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) {
-    res.statusCode = 500;
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.end(JSON.stringify({
+    return jsonResponse({
       error: 'Chưa tìm thấy biến môi trường GEMINI_API_KEY trên Vercel. Nếu bạn vừa thêm key xong, hãy đợi bản deploy mới hoàn tất rồi tải lại trang nhé!'
-    }));
-    return;
+    }, 500);
   }
 
-  let body = req.body;
-  if (typeof body === 'string') {
-    try { body = JSON.parse(body); } catch (e) { body = {}; }
+  let body = {};
+  try {
+    body = await request.json();
+  } catch (e) {
+    body = {};
   }
-  body = body || {};
 
   const message = String(body.message || '').trim().slice(0, 2000);
   if (!message) {
-    res.statusCode = 400;
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.end(JSON.stringify({ error: 'Nội dung tin nhắn không được để trống.' }));
-    return;
+    return jsonResponse({ error: 'Nội dung tin nhắn không được để trống.' }, 400);
   }
 
   const level = [1, 2, 3].includes(Number(body.level)) ? Number(body.level) : 2;
   const scenario = typeof body.scenario === 'string' && SCENARIO_GUIDES[body.scenario] ? body.scenario : 'tutor';
   const lessonTitle = typeof body.lessonTitle === 'string' ? body.lessonTitle : '';
-  const prevId = typeof body.previousInteractionId === 'string' && /^int_[A-Za-z0-9_-]+$/.test(body.previousInteractionId.trim())
+  const prevId = typeof body.previousInteractionId === 'string' && /^[A-Za-z0-9_:-]{6,220}$/.test(body.previousInteractionId.trim())
     ? body.previousInteractionId.trim()
     : '';
   const history = Array.isArray(body.history) ? body.history : [];
@@ -170,7 +162,6 @@ module.exports = async function handler(req, res) {
   let lastStatus = 502;
   let lastErrText = '';
 
-  // Thử gọi với previous_interaction_id trước; nếu ID hết hạn (400/404) thì tự chuyển sang gửi lịch sử rút gọn
   const attempts = [];
   for (const model of MODELS) {
     if (prevId) {
@@ -183,7 +174,6 @@ module.exports = async function handler(req, res) {
       previousInteractionId: ''
     });
   }
-  // Dự phòng cuối cùng qua v1beta nếu v1 gặp sự cố vùng
   attempts.push({
     model: MODELS[0],
     endpoint: API_ENDPOINTS[1],
@@ -210,11 +200,9 @@ module.exports = async function handler(req, res) {
       lastStatus = resp.status;
       lastErrText = await resp.text().catch(() => '');
 
-      // Nếu lỗi sai API key (401/403) thì dừng ngay không cần thử lại
       if (resp.status === 401 || resp.status === 403) {
         break;
       }
-      // Nếu lỗi do previous_interaction_id hết hạn hoặc không tìm thấy -> lượt kế trong vòng lặp sẽ thử không có prevId
     } catch (err) {
       lastStatus = 502;
       lastErrText = err && err.message ? err.message : 'Network error';
@@ -222,101 +210,107 @@ module.exports = async function handler(req, res) {
   }
 
   if (!upstream || !upstream.body) {
-    res.statusCode = lastStatus >= 400 && lastStatus < 600 ? lastStatus : 502;
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.end(JSON.stringify({ error: friendlyErrorMessage(lastStatus, lastErrText) }));
-    return;
+    const code = lastStatus >= 400 && lastStatus < 600 ? lastStatus : 502;
+    return jsonResponse({ error: friendlyErrorMessage(lastStatus, lastErrText) }, code);
   }
 
-  res.writeHead(200, {
-    'Content-Type': 'text/event-stream; charset=utf-8',
-    'Cache-Control': 'no-cache, no-transform',
-    'Connection': 'keep-alive',
-    'X-Accel-Buffering': 'no'
-  });
-
-  const sendEvent = obj => {
-    res.write(`data: ${JSON.stringify(obj)}\n\n`);
-  };
-
+  const encoder = new TextEncoder();
   const decoder = new TextDecoder();
-  let buffer = '';
-  let interactionId = '';
-  let emittedText = false;
 
-  const processLine = line => {
-    const trimmed = line.trim();
-    if (!trimmed.startsWith('data:')) return;
-    const rawJson = trimmed.slice(5).trim();
-    if (!rawJson || rawJson === '[DONE]') return;
+  const stream = new ReadableStream({
+    async start(controller) {
+      const sendEvent = obj => {
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`));
+      };
 
-    let evt;
-    try {
-      evt = JSON.parse(rawJson);
-    } catch (e) {
-      return;
-    }
+      let buffer = '';
+      let interactionId = '';
+      let emittedText = false;
 
-    if (evt.interaction && typeof evt.interaction.id === 'string') {
-      interactionId = evt.interaction.id;
-    }
+      const processLine = line => {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data:')) return;
+        const rawJson = trimmed.slice(5).trim();
+        if (!rawJson || rawJson === '[DONE]') return;
 
-    if (evt.event_type === 'step.delta' && evt.delta && evt.delta.type === 'text' && evt.delta.text) {
-      emittedText = true;
-      sendEvent({ t: evt.delta.text });
-      return;
-    }
+        let evt;
+        try {
+          evt = JSON.parse(rawJson);
+        } catch (e) {
+          return;
+        }
 
-    // Hỗ trợ dự phòng nếu phản hồi trả về toàn bộ ở interaction.completed
-    if (evt.event_type === 'interaction.completed' && evt.interaction) {
-      if (!emittedText) {
-        if (typeof evt.interaction.output_text === 'string' && evt.interaction.output_text) {
+        if (evt.interaction && typeof evt.interaction.id === 'string') {
+          interactionId = evt.interaction.id;
+        }
+
+        if (evt.event_type === 'step.delta' && evt.delta && evt.delta.type === 'text' && evt.delta.text) {
           emittedText = true;
-          sendEvent({ t: evt.interaction.output_text });
-        } else if (Array.isArray(evt.interaction.steps)) {
-          const texts = [];
-          for (const st of evt.interaction.steps) {
-            if (st && st.type === 'model_output' && Array.isArray(st.content)) {
-              for (const c of st.content) {
-                if (c && c.type === 'text' && c.text) texts.push(c.text);
+          sendEvent({ t: evt.delta.text });
+          return;
+        }
+
+        if (evt.event_type === 'interaction.completed' && evt.interaction) {
+          if (!emittedText) {
+            if (typeof evt.interaction.output_text === 'string' && evt.interaction.output_text) {
+              emittedText = true;
+              sendEvent({ t: evt.interaction.output_text });
+            } else if (Array.isArray(evt.interaction.steps)) {
+              const texts = [];
+              for (const st of evt.interaction.steps) {
+                if (st && st.type === 'model_output' && Array.isArray(st.content)) {
+                  for (const c of st.content) {
+                    if (c && c.type === 'text' && c.text) texts.push(c.text);
+                  }
+                }
+              }
+              if (texts.length) {
+                emittedText = true;
+                sendEvent({ t: texts.join('') });
               }
             }
           }
-          if (texts.length) {
-            emittedText = true;
-            sendEvent({ t: texts.join('') });
+          if (evt.interaction.status === 'failed') {
+            sendEvent({ err: 'Mô hình AI không thể hoàn tất câu trả lời. Bạn hãy thử hỏi lại nhé!' });
           }
         }
-      }
-      if (evt.interaction.status === 'failed') {
-        sendEvent({ err: 'Mô hình AI không thể hoàn tất câu trả lời. Bạn hãy thử hỏi lại nhé!' });
-      }
-    }
-  };
+      };
 
-  try {
-    const reader = upstream.body.getReader();
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split('\n');
-      buffer = lines.pop() || '';
-      for (const ln of lines) {
-        processLine(ln);
+      try {
+        const reader = upstream.body.getReader();
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+          for (const ln of lines) {
+            processLine(ln);
+          }
+        }
+        buffer += decoder.decode();
+        if (buffer.trim()) {
+          for (const ln of buffer.split('\n')) {
+            processLine(ln);
+          }
+        }
+        sendEvent({ done: true, id: interactionId });
+        controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+        controller.close();
+      } catch (streamErr) {
+        sendEvent({ err: 'Luồng phản hồi bị gián đoạn giữa chừng. Bạn hãy thử gửi lại nhé!' });
+        controller.close();
       }
     }
-    buffer += decoder.decode();
-    if (buffer.trim()) {
-      for (const ln of buffer.split('\n')) {
-        processLine(ln);
-      }
+  });
+
+  return new Response(stream, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      'Connection': 'keep-alive',
+      'X-Accel-Buffering': 'no'
     }
-    sendEvent({ done: true, id: interactionId });
-    res.write('data: [DONE]\n\n');
-    res.end();
-  } catch (streamErr) {
-    sendEvent({ err: 'Luồng phản hồi bị gián đoạn giữa chừng. Bạn hãy thử gửi lại nhé!' });
-    res.end();
-  }
-};
+  });
+}
