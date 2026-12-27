@@ -1338,8 +1338,11 @@ fetch('data/lessons.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
 
     const autoGrow=()=>{
       if(!inputEl)return;
+      if(!inputEl.value){inputEl.style.height='38px';inputEl.style.overflowY='hidden';return}
       inputEl.style.height='auto';
-      inputEl.style.height=Math.min(96,inputEl.scrollHeight)+'px';
+      const sh=inputEl.scrollHeight;
+      inputEl.style.height=Math.min(96,Math.max(38,sh))+'px';
+      inputEl.style.overflowY=sh>96?'auto':'hidden';
     };
     inputEl?.addEventListener('input',autoGrow);
     inputEl?.addEventListener('keydown',e=>{
