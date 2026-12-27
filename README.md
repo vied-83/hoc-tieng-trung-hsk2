@@ -1,33 +1,28 @@
-# Từ số 0 đến HSK2 (Chuẩn HSK 3.0)
+# Từ số 0 đến HSK 3 (Chuẩn HSK 3.0)
 
-Ứng dụng web tĩnh tự học tiếng Trung từ số 0 đến HSK 2 dành cho người Việt, không cần framework hay bước build phức tạp khi triển khai.
+Ứng dụng web tĩnh tự học tiếng Trung từ số 0 đến HSK 3 dành cho người Việt, triển khai trực tiếp tại **https://totrang99.vercel.app**.
 
 ## Tính năng chính
-- **Phát âm & Biến điệu:** 23 thanh mẫu, 35 vận mẫu, 4 thanh điệu + thanh nhẹ, tự động hiển thị & chú thích biến điệu của `不` (`bú`), `一` (`yí` / `yì`) và hai thanh 3 liền nhau tại 118 vị trí trong bài.
-- **29 bài học tình huống (500 từ chuẩn HSK 3.0):** 300 từ HSK 1 + 200 từ HSK 2, 100% từ vựng đều có **âm Hán Việt** chuẩn xác, hội thoại song ngữ, ngữ pháp thực hành và bài tập cuối bài.
-- **Giọng đọc song song 2 tầng:** Hỗ trợ cả giọng đọc nội bộ của trình duyệt (`zh-CN`) và giọng đọc từ điển Online chuẩn Bắc Kinh dự phòng, tùy chỉnh tốc độ `0.6x / 0.8x / 1.0x`.
-- **Chấm phát âm qua Micro:** Nhận diện giọng nói tiếng Trung qua Web Speech API, đối chiếu cả chữ Hán lẫn âm đồng âm và tô màu từng chữ đúng/sai.
-- **Tập viết chữ Hán (Điền tự cách):** Tích hợp dữ liệu nét của toàn bộ 371 chữ Hán xuất hiện trong khóa học, có hướng dẫn thứ tự nét và tự viết chấm lỗi.
-- **Ôn tập ngắt quãng (Hộp thẻ Leitner):** Chu kỳ 1 – 3 – 7 – 14 – 30 ngày, lưu tiến độ ngay trên trình duyệt kèm tính năng xuất/nhập mã chuyển máy.
-- **Thi thử HSK 2 (55 phút · 60 câu · 300 điểm):** Đồng hồ đếm ngược 55 phút, bám sát cấu trúc HSK 3.0 gồm Nghe (25 câu), Đọc (25 câu) và Viết (10 câu: 5 câu cấu tạo chữ Hán + 5 câu điền chữ Hán theo Pinyin).
+- **Giai đoạn 0 — Pinyin, Biến điệu & 30 Bộ thủ cốt lõi:** 23 thanh mẫu, 35 vận mẫu, 4 thanh điệu + thanh nhẹ, 3 quy tắc biến điệu (`不`, `一`, hai thanh 3 liền nhau tại 231 vị trí trong khóa học), bảng 30 bộ thủ chữ Hán quan trọng nhất kèm mẹo hình ảnh và trắc nghiệm nhận diện.
+- **49 bài học 5 bước (1.000 từ chuẩn HSK 3.0):**
+  - Chặng 1 — HSK 1: 17 bài (300 từ)
+  - Chặng 2 — HSK 2: 12 bài (+200 từ = 500 từ)
+  - Chặng 3 — HSK 3: 20 bài (+500 từ = 1.000 từ)
+  - Luồng 5 bước chuẩn Input → Output: **1. Flashcard Từ mới** (thẻ lật 3 lớp có gợi ý bộ thủ & âm Hán Việt) → **2. Ngữ pháp** → **3. Luyện Nghe** → **4. Đọc hiểu & Phát âm** (tự động ẩn Pinyin ở HSK 3 để rèn đọc mặt chữ + chấm phát âm micro) → **5. Luyện Viết** (bút thuận, ghép bộ thủ, xếp câu & điền chữ Hán).
+- **10 Cột mốc Mini-test:** Cứ sau mỗi ~5 bài có 1 bài kiểm tra tổng hợp 15 câu (Nghe – Đọc – Viết) để khóa chắc từng chặng.
+- **Tập viết chữ Hán (Điền tự cách):** Tích hợp dữ liệu thứ tự nét cho 727 chữ Hán trong toàn khóa học (`data/strokes/s0.json..s15.json`).
+- **Ôn tập ngắt quãng (Hộp thẻ Leitner):** Chu kỳ 1 – 3 – 7 – 14 – 30 ngày, tự động lưu trên trình duyệt kèm xuất/nhập mã chuyển máy.
+- **Phòng Thi thử HSK 2 & HSK 3 (Thang 300 điểm):** Hỗ trợ đề HSK 3 đầy đủ (80 câu · 85 phút · không Pinyin), đề HSK 3 rút gọn (40 câu · 45 phút) và đề HSK 2 chuẩn 3.0 (60 câu · 55 phút).
 
 ## Chạy thử trên máy
 Trong thư mục `public`:
 ```bash
-python3 -m http.server 8123
+python3 -m http.server 8126
 ```
-hoặc nếu có Node.js:
-```bash
-npx serve .
-```
-Sau đó mở `http://localhost:8123` trên trình duyệt.
-
-## Đưa lên Vercel
-- Triển khai thư mục `public` trực tiếp lên Vercel (`Framework Preset: Other`).
-- Hoặc dùng dòng lệnh trong thư mục `public`: `npx vercel --prod`.
+Sau đó mở `http://localhost:8126` trên trình duyệt.
 
 ## Chỉnh sửa nội dung bài học
-Sửa `src/a.txt` (HSK 1) và `src/b.txt` (HSK 2), sau đó chạy `python3 build.py` ở thư mục gốc để sinh lại `public/data/lessons.json`.
+Sửa `src/a.txt` (HSK 1), `src/b.txt` (HSK 2) và `src/c.txt` (HSK 3), sau đó chạy `python3 build.py` và `python3 build_strokes.py` ở thư mục gốc để sinh lại `public/data/lessons.json` và `public/data/strokes/s0..s15.json`.
 
 ## Giấy phép thành phần
 - Hanzi Writer (MIT License) và dữ liệu nét chữ (Arphic Public License): xem thư mục `vendor/`.
