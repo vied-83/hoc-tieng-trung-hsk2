@@ -180,8 +180,67 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .timer.warn{background:var(--red-soft);color:var(--red)}
 .badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:var(--jade-soft);color:var(--jade)}
 
+/* ---- Bong bóng Chat Giáo viên tiếng Trung AI ---- */
+.ai-dock{position:fixed;right:18px;bottom:18px;z-index:36;display:flex;flex-direction:column;align-items:flex-end;pointer-events:none}
+.ai-fab{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;padding:11px 16px 11px 14px;border-radius:999px;background:var(--red);border:1px solid transparent;color:#fff;font-weight:700;font-size:14.5px;box-shadow:0 8px 24px rgba(184,48,31,.32),0 2px 6px rgba(0,0,0,.14);transition:transform .15s ease-out,background-color .15s ease-out,box-shadow .15s ease-out}
+:root[data-theme="dark"] .ai-fab{box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08)}
+.ai-fab-ico{width:20px;height:20px;stroke-width:2}
+.ai-fab-dot{width:8px;height:8px;border-radius:50%;background:#6ef2b8;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+.ai-panel{pointer-events:none;width:min(416px,calc(100vw - 24px));height:min(608px,calc(100dvh - 104px));margin-bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 48px rgba(0,0,0,.2),0 4px 12px rgba(0,0,0,.08);display:flex;flex-direction:column;overflow:hidden;transform-origin:bottom right;opacity:0;transform:scale(.97) translateY(10px);visibility:hidden;transition:opacity .14s ease-out,transform .15s ease-out,visibility 0s .15s}
+.ai-panel.open{pointer-events:auto;opacity:1;transform:scale(1) translateY(0);visibility:visible;transition:opacity .22s ease-out,transform .24s cubic-bezier(.2,0,0,1),visibility 0s}
+.ai-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 12px;background:var(--paper);border-bottom:1px solid var(--line);flex:none}
+.ai-head-title{display:flex;align-items:center;gap:9px;min-width:0}
+.ai-avatar{flex:none;width:34px;height:34px;border-radius:10px;background:var(--red-soft);color:var(--red);border:1px solid var(--grid);display:grid;place-items:center;font:700 19px/1 var(--zh)}
+.ai-name{font-weight:800;font-size:14.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-sub{font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-head-actions{display:flex;align-items:center;gap:5px;flex:none}
+.ai-mini-btn{padding:4px 8px;font-size:12px;border-radius:7px;color:var(--soft);background:var(--card)}
+.ai-mini-btn.off{background:var(--amber-soft);color:var(--amber);border-color:transparent}
+.ai-icon-close{padding:5px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--soft);display:grid;place-items:center}
+.ai-toolbar{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--card);flex:none}
+.ai-toolbar select{padding:6px 8px;font-size:13px;border-radius:8px;background:var(--paper)}
+#ai-scenario{flex:1;min-width:0}
+#ai-level{flex:0 0 82px}
+.ai-msgs{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--paper)}
+.ai-msg{max-width:92%;padding:10px 12px;border-radius:12px;font-size:14.5px;line-height:1.55;word-break:break-word}
+.ai-msg.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.ai-msg.user{align-self:flex-end;background:var(--red);color:#fff;border:1px solid transparent;border-bottom-right-radius:4px;white-space:pre-wrap}
+.ai-msg.err{background:var(--red-soft);color:var(--red);border-color:var(--grid)}
+.ai-line-fix{padding:7px 9px;margin-bottom:8px;border-radius:8px;background:var(--amber-soft);color:var(--amber);font-size:13.5px}
+.ai-line-zh{font:500 19px/1.45 var(--zh);color:var(--ink);margin:3px 0 2px}
+.ai-line-py{color:var(--red);font-weight:500;font-size:13.8px;margin-bottom:2px;transition:opacity .15s ease-out}
+.ai-panel.hide-ai-py .ai-line-py{opacity:0;user-select:none}
+.ai-panel.hide-ai-py .ai-msg.bot:focus-within .ai-line-py{opacity:1}
+.ai-line-vi{color:var(--ink);font-size:14px;margin-bottom:4px}
+.ai-line-tip{margin-top:8px;padding:7px 9px;border-radius:8px;background:var(--indigo-soft);color:var(--indigo);font-size:13px}
+.ai-line-plain{margin:3px 0}
+.ai-msg-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-top:7px;border-top:1px dashed var(--line)}
+.ai-msg-tools .say{padding:3px 9px;font-size:12px}
+.ai-typing{display:inline-flex;align-items:center;gap:4px;color:var(--soft);font-size:13px}
+.ai-typing i{width:6px;height:6px;border-radius:50%;background:var(--red);opacity:.4;animation:aiDot 1s linear infinite}
+.ai-typing i:nth-child(2){animation-delay:.2s}
+.ai-typing i:nth-child(3){animation-delay:.4s}
+@keyframes aiDot{0%,100%{opacity:.3}50%{opacity:1}}
+.ai-chips{display:flex;gap:6px;overflow-x:auto;overscroll-behavior:contain;padding:7px 10px;background:var(--card);border-top:1px solid var(--line);flex:none;scrollbar-width:none}
+.ai-chips::-webkit-scrollbar{display:none}
+.ai-chip{flex:none;padding:4px 10px;font-size:12.5px;border-radius:99px;background:var(--paper);border:1px solid var(--line);color:var(--ink);white-space:nowrap}
+.ai-form{display:flex;align-items:flex-end;gap:6px;padding:9px 10px;background:var(--card);border-top:1px solid var(--line);flex:none}
+.ai-form textarea{flex:1;min-width:0;resize:none;height:38px;max-height:96px;overflow-y:auto;padding:8px 10px;font-size:14px;line-height:1.4;border-radius:10px;background:var(--paper)}
+.ai-mic-btn{padding:8px 9px;border-radius:10px;display:grid;place-items:center;flex:none;color:var(--soft)}
+.ai-send-btn{padding:8px 14px;border-radius:10px;font-size:14px;font-weight:700;flex:none}
+@media (max-width:520px){
+  .ai-dock{right:10px;bottom:12px;left:10px}
+  .ai-panel{width:100%;height:min(74dvh,calc(100dvh - 82px));margin-bottom:10px}
+  .ai-fab{padding:10px 13px;font-size:13.5px}
+  main{padding-bottom:84px}
+}
+
 @media (hover:hover){
   button:hover,.btn:hover{border-color:var(--red)}
+  .ai-fab:hover{border-color:transparent;filter:brightness(1.06)}
+  .ai-icon-close:hover{background:var(--card);color:var(--ink);border-color:var(--line)}
+  .ai-chip:hover{border-color:var(--red);color:var(--red)}
+  .ai-panel.hide-ai-py .ai-msg.bot:hover .ai-line-py{opacity:1}
   nav a:not(.on):hover{background:var(--paper);color:var(--ink)}
   .sb-icon-btn:hover{background:var(--paper);color:var(--ink);border-color:var(--line)}
   ruby:hover{background:var(--red-soft)}
