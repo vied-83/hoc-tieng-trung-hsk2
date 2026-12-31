@@ -37,8 +37,15 @@ nav a.on .ico{stroke-width:2.1}
 .nav-meta{font-size:12px;font-variant-numeric:tabular-nums;color:var(--soft);font-weight:500}
 nav a.on .nav-meta{color:var(--red)}
 .nav-badge{font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;padding:1px 7px;border-radius:99px;background:var(--jade-soft);color:var(--jade)}
-.sb-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.sb-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.sb-habit{width:100%;text-align:left;padding:10px;border-radius:8px;background:var(--paper);border:1px solid var(--line);display:flex;flex-direction:column}
+.sb-streak-txt{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.sb-goal-pill{font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;padding:1px 7px;border-radius:99px;background:var(--amber-soft);color:var(--amber)}
+.sb-goal-pill.done-goal{background:var(--jade-soft);color:var(--jade)}
+.bar i.goal-fill{background:var(--amber)}
+.bar i.goal-fill.done-goal{background:var(--jade)}
 .sb-prog{padding:10px;border-radius:8px;background:var(--paper);border:1px solid var(--line)}
+.sb-quick-actions{display:flex;flex-direction:column;gap:6px}
 .sb-collapse-btn{width:100%;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 10px;font-size:13px;color:var(--soft);border-radius:7px}
 .sb-backdrop{display:none}
 @media (min-width:900px){
@@ -50,6 +57,9 @@ nav a.on .nav-meta{color:var(--red)}
   body.sb-mobile-open .sidebar{transform:translateX(0);visibility:visible;pointer-events:auto;transition:transform .26s cubic-bezier(.2,0,0,1),visibility 0s}
   .sb-backdrop{display:block;position:fixed;inset:62px 0 0 0;background:rgba(0,0,0,.4);z-index:25;opacity:0;pointer-events:none;transition:opacity .18s ease-out}
   body.sb-mobile-open .sb-backdrop{opacity:1;pointer-events:auto}
+}
+@media (max-width:580px){
+  .tool-txt{display:none}
 }
 @media (max-width:520px){
   .top{padding:0 8px;gap:6px;height:56px}
@@ -201,11 +211,16 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .ai-toolbar select{padding:6px 8px;font-size:13px;border-radius:8px;background:var(--paper)}
 #ai-scenario{flex:1;min-width:0}
 #ai-level{flex:0 0 82px}
+.ai-role-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--amber-soft);flex:none}
+.ai-role-bar[hidden]{display:none}
+.ai-score-btn{padding:4px 10px;font-size:12.5px;font-weight:700;border-radius:7px;background:var(--card);border:1px solid var(--amber);color:var(--amber)}
 .ai-msgs{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--paper)}
 .ai-msg{max-width:92%;padding:10px 12px;border-radius:12px;font-size:14.5px;line-height:1.55;word-break:break-word}
 .ai-msg.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
 .ai-msg.user{align-self:flex-end;background:var(--red);color:#fff;border:1px solid transparent;border-bottom-right-radius:4px;white-space:pre-wrap}
 .ai-msg.err{background:var(--red-soft);color:var(--red);border-color:var(--grid)}
+.ai-line-score{padding:7px 9px;margin-bottom:8px;border-radius:8px;background:var(--jade-soft);color:var(--jade);font-size:14px;font-weight:600}
+.ai-line-good{padding:7px 9px;margin-bottom:8px;border-radius:8px;background:var(--paper);border:1px solid var(--line);color:var(--ink);font-size:13.5px}
 .ai-line-fix{padding:7px 9px;margin-bottom:8px;border-radius:8px;background:var(--amber-soft);color:var(--amber);font-size:13.5px}
 .ai-line-zh{font:500 19px/1.45 var(--zh);color:var(--ink);margin:3px 0 2px}
 .ai-line-py{color:var(--red);font-weight:500;font-size:13.8px;margin-bottom:2px;transition:opacity .15s ease-out}
@@ -235,8 +250,28 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   main{padding-bottom:84px}
 }
 
+/* Thẻ Mục tiêu ngày & Chuỗi 7 ngày (Streak), Luyện đặt câu AI và Hộp thoại Sao lưu / PWA */
+.habit-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.week-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
+.day-pill{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 4px;border-radius:9px;background:var(--paper);border:1px solid var(--line);font-size:12px;font-variant-numeric:tabular-nums}
+.day-pill.today{border-color:var(--red)}
+.day-pill.met{background:var(--jade-soft);border-color:var(--jade);color:var(--jade);font-weight:700}
+.day-pill .day-dot{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:700;background:var(--card);border:1px solid var(--line);color:var(--soft)}
+.day-pill.met .day-dot{background:var(--jade);border-color:var(--jade);color:#fff}
+.ai-ask-btn{padding:4px 9px;font-size:12.5px;border-radius:7px;background:var(--indigo-soft);border:1px solid transparent;color:var(--indigo);font-weight:600}
+.ai-save-btn{padding:3px 9px;font-size:12px;border-radius:7px;background:var(--jade-soft);border:1px solid transparent;color:var(--jade);font-weight:600}
+.ai-save-btn.saved{background:var(--paper);color:var(--soft);border-color:var(--line)}
+.sent-lab{margin-bottom:16px}
+.sent-res{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--paper);border:1px solid var(--line)}
+.sync-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin:12px 0}
+.pwa-steps{display:flex;flex-direction:column;gap:8px;margin:12px 0;padding:12px;border-radius:9px;background:var(--paper);border:1px solid var(--line);font-size:14px}
+dialog.card.wide-dlg{max-width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow-y:auto}
+
 @media (hover:hover){
   button:hover,.btn:hover{border-color:var(--red)}
+  .ai-ask-btn:hover{border-color:var(--indigo)}
+  .ai-save-btn:hover{border-color:var(--jade)}
+  .ai-score-btn:hover{background:var(--amber);color:#fff;border-color:var(--amber)}
   .ai-fab:hover{border-color:transparent;filter:brightness(1.06)}
   .ai-icon-close:hover{background:var(--card);color:var(--ink);border-color:var(--line)}
   .ai-chip:hover{border-color:var(--red);color:var(--red)}
