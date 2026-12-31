@@ -152,6 +152,7 @@
         </div>
       </div>
       <div class="ai-head-actions">
+        <button id="ai-voice-btn" class="ai-mini-btn off" type="button" title="Bật/tắt chế độ nói thoại hai chiều (nói mic tự gửi + AI tự đọc thành tiếng)" aria-pressed="false">Thoại: Tắt</button>
         <button id="ai-py-btn" class="ai-mini-btn" type="button" title="Ẩn hoặc hiện Pinyin trong khung chat">Pinyin: Bật</button>
         <button id="ai-clear-btn" class="ai-mini-btn" type="button" title="Làm mới cuộc hội thoại">Làm mới</button>
         <button id="ai-close-btn" class="ai-icon-close" type="button" title="Thu gọn khung chat" aria-label="Thu gọn khung chat">
@@ -179,6 +180,19 @@
       <button id="ai-score-btn" class="ai-score-btn" type="button" title="Tổng kết & chấm điểm phiên hội thoại đóng vai này">🏆 Chấm điểm phiên</button>
     </div>
     <div id="ai-msgs" class="ai-msgs" aria-live="polite"></div>
+    <div id="ai-voice-bar" class="ai-voice-bar" hidden aria-label="Điều khiển thoại trực tiếp hai chiều">
+      <div class="ai-voice-top">
+        <button id="ai-stt-lang" class="ai-mini-btn" type="button" title="Đổi ngôn ngữ nhận diện micro (tiếng Trung hoặc tiếng Việt)">🇨🇳 Trung</button>
+        <div id="ai-live-text" class="ai-live-text" aria-live="polite">Chạm hoặc giữ nút mic để nói…</div>
+        <button id="ai-stop-tts" class="ai-mini-btn off" type="button" hidden title="Dừng Cô giáo đang đọc">■ Dừng</button>
+      </div>
+      <div class="ai-voice-actions">
+        <button id="ai-ptt-btn" class="ai-ptt-btn" type="button" aria-pressed="false" title="Bấm để nói hoặc nhấn giữ khi nói, thả ra sẽ tự gửi cho Cô giáo AI">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
+          <span id="ai-ptt-label">Bấm hoặc giữ để nói</span>
+        </button>
+      </div>
+    </div>
     <div id="ai-chips" class="ai-chips" aria-label="Câu gợi ý nhanh"></div>
     <form id="ai-form" class="ai-form">
       <textarea id="ai-input" rows="1" maxlength="1000" placeholder="Nhắn tiếng Trung hoặc tiếng Việt…" aria-label="Nhập tin nhắn cho Giáo viên AI"></textarea>
