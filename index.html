@@ -7,6 +7,13 @@
 <meta name="description" content="Khóa tự học tiếng Trung từ con số 0 đến HSK 3 bằng tiếng Việt: phát âm Pinyin, biến điệu, 30 bộ thủ cốt lõi, 49 bài học 5 bước, đủ 1.000 từ chuẩn HSK 3.0 kèm âm Hán Việt, tập viết chữ Hán, chấm phát âm qua micro, ôn thẻ Leitner và thi thử HSK 2 & HSK 3.">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#b8301f" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a211e" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="HSK 3">
 <meta property="og:title" content="Từ số 0 đến HSK 3 — Tự học tiếng Trung chuẩn HSK 3.0">
 <meta property="og:description" content="Khóa tự học tiếng Trung từ số 0 đến HSK 3 bằng tiếng Việt: Pinyin, 30 bộ thủ, 49 bài học 5 bước, 1.000 từ kèm âm Hán Việt, tập viết nét chữ, chấm phát âm qua micro và thi thử HSK 2 & HSK 3.">
 <meta property="og:image" content="https://totrang99.vercel.app/apple-touch-icon.png">
@@ -31,6 +38,14 @@
     </a>
   </div>
   <div class="tools">
+    <button id="pwa-btn" class="tool-btn" type="button" title="Cài web thành ứng dụng trên điện thoại hoặc máy tính" aria-label="Cài ứng dụng">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/><path d="M12 7v6"/><polyline points="9.5 10.5 12 13 14.5 10.5"/></svg>
+      <span class="tool-txt">Cài App</span>
+    </button>
+    <button id="sync-btn" class="tool-btn" type="button" title="Sao lưu & chuyển tiến độ sang thiết bị khác" aria-label="Sao lưu và đồng bộ tiến độ">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span class="tool-txt">Sao lưu</span>
+    </button>
     <button id="audio-cfg-btn" class="tool-btn" type="button" title="Cài đặt giọng đọc và tốc độ">Giọng đọc</button>
     <button id="theme-btn" class="tool-btn" type="button" title="Đổi giao diện Sáng / Tối">Sáng/Tối</button>
   </div>
@@ -77,14 +92,27 @@
       </a>
     </nav>
     <div class="sb-foot">
+      <button id="sb-habit-btn" class="sb-habit" type="button" title="Xem chuỗi ngày học và đặt mục tiêu hằng ngày">
+        <div class="row" style="justify-content:space-between;width:100%;font-size:12.5px">
+          <span class="sb-streak-txt">🔥 Chuỗi <b id="sb-streak-num">0</b> ngày</span>
+          <span id="sb-goal-txt" class="sb-goal-pill">0/15</span>
+        </div>
+        <div class="bar" style="height:6px;margin-top:6px;width:100%"><i id="sb-goal-bar" class="goal-fill" style="width:0%"></i></div>
+      </button>
       <div class="sb-prog">
         <div class="row" style="justify-content:space-between;font-size:12px"><span class="soft">Tiến độ 49 bài</span><b id="sb-prog-pct">0%</b></div>
         <div class="bar" style="height:6px;margin-top:6px"><i id="sb-prog-bar" style="width:0%"></i></div>
       </div>
-      <button id="sb-foot-hide" class="sb-collapse-btn" type="button">
-        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
-        <span>Ẩn thanh bên</span>
-      </button>
+      <div class="sb-quick-actions">
+        <button id="sb-sync-open" class="sb-collapse-btn" type="button">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Sao lưu / Chuyển máy</span>
+        </button>
+        <button id="sb-foot-hide" class="sb-collapse-btn" type="button">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>Ẩn thanh bên</span>
+        </button>
+      </div>
     </div>
   </aside>
   <div class="workspace">
@@ -145,6 +173,10 @@
         <option value="2" selected>HSK 2</option>
         <option value="3">HSK 3</option>
       </select>
+    </div>
+    <div id="ai-role-bar" class="ai-role-bar" hidden>
+      <span id="ai-role-turns" class="soft" style="font-size:12.5px">Thực hành đóng vai · 0 lượt</span>
+      <button id="ai-score-btn" class="ai-score-btn" type="button" title="Tổng kết & chấm điểm phiên hội thoại đóng vai này">🏆 Chấm điểm phiên</button>
     </div>
     <div id="ai-msgs" class="ai-msgs" aria-live="polite"></div>
     <div id="ai-chips" class="ai-chips" aria-label="Câu gợi ý nhanh"></div>

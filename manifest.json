@@ -1,0 +1,41 @@
+{
+  "id": "/",
+  "name": "Từ số 0 đến HSK 3 — Tự học tiếng Trung",
+  "short_name": "HSK 3",
+  "description": "Khóa tự học tiếng Trung từ số 0 đến HSK 3 chuẩn HSK 3.0: 49 bài học 5 bước, 1.000 từ vựng kèm âm Hán Việt, 30 bộ thủ, tập viết nét chữ, ôn thẻ Leitner, thi thử và Cô giáo AI.",
+  "lang": "vi",
+  "dir": "ltr",
+  "start_url": "/#trang-chu",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f4f6f3",
+  "theme_color": "#b8301f",
+  "categories": ["education", "books"],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

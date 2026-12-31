@@ -11,7 +11,9 @@
   - Luồng 5 bước chuẩn Input → Output: **1. Flashcard Từ mới** (thẻ lật 3 lớp có gợi ý bộ thủ & âm Hán Việt) → **2. Ngữ pháp** → **3. Luyện Nghe** → **4. Đọc hiểu & Phát âm** (tự động ẩn Pinyin ở HSK 3 để rèn đọc mặt chữ + chấm phát âm micro) → **5. Luyện Viết** (bút thuận, ghép bộ thủ, xếp câu & điền chữ Hán).
 - **10 Cột mốc Mini-test:** Cứ sau mỗi ~5 bài có 1 bài kiểm tra tổng hợp 15 câu (Nghe – Đọc – Viết) để khóa chắc từng chặng.
 - **Tập viết chữ Hán (Điền tự cách):** Tích hợp dữ liệu thứ tự nét cho 727 chữ Hán trong toàn khóa học (`data/strokes/s0.json..s15.json`).
-- **Ôn tập ngắt quãng (Hộp thẻ Leitner):** Chu kỳ 1 – 3 – 7 – 14 – 30 ngày, tự động lưu trên trình duyệt kèm xuất/nhập mã chuyển máy.
+- **Ôn tập ngắt quãng (Hộp thẻ Leitner & Sổ tay Cô giáo AI):** Chu kỳ 1 – 3 – 7 – 14 – 30 ngày cho cả 1.000 từ vựng HSK lẫn các câu sửa lỗi lưu từ Cô giáo AI.
+- **Gia sư Cô giáo AI Gemini (Streaming SSE):** Hỏi đáp ngay trên từng từ vựng/ngữ pháp trong bài học, luyện đặt câu cuối bài (Bước 5) có AI chấm sửa trực tiếp, và 5 tình huống đóng vai giao tiếp kèm chấm điểm phản xạ cuối phiên.
+- **Chuỗi ngày học (Streak), Sao lưu gộp thông minh & PWA:** Theo dõi mục tiêu ngày + lịch học 7 ngày, xuất/nhập tệp `.json` đồng bộ đa thiết bị không mất dữ liệu và cài thành ứng dụng (PWA) học ngoại tuyến trên điện thoại/máy tính.
 - **Phòng Thi thử HSK 2 & HSK 3 (Thang 300 điểm):** Hỗ trợ đề HSK 3 đầy đủ (80 câu · 85 phút · không Pinyin), đề HSK 3 rút gọn (40 câu · 45 phút) và đề HSK 2 chuẩn 3.0 (60 câu · 55 phút).
 
 ## Chạy thử trên máy
