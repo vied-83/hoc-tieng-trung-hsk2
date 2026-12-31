@@ -137,35 +137,45 @@ const modeSel=document.getElementById('tts-mode'), rateSel=document.getElementBy
 if(modeSel){modeSel.value=CFG.ttsMode;modeSel.onchange=()=>{CFG.ttsMode=modeSel.value;saveCfg()}}
 if(rateSel){rateSel.value=String(CFG.rate);rateSel.onchange=()=>{CFG.rate=+rateSel.value;saveCfg()}}
 
-function sayLocal(clean,rate){
-  if(!window.speechSynthesis)return false;
+function stopSpeech(){
+  try{if(cloudAudio){cloudAudio.pause();cloudAudio.onended=null;cloudAudio.onerror=null;cloudAudio=null}}catch(e){}
+  try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
+}
+function sayLocal(clean,rate,onEnd){
+  if(!window.speechSynthesis){onEnd?.();return false}
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(clean);
   u.lang='zh-CN';if(voice)u.voice=voice;u.rate=rate;
+  let done=false;
+  const finish=()=>{if(done)return;done=true;onEnd?.()};
+  u.onend=finish;u.onerror=finish;
   speechSynthesis.speak(u);
   return true;
 }
-function sayOnline(clean,rate,allowFallback=true){
+function sayOnline(clean,rate,allowFallback=true,onEnd){
   try{
-    if(cloudAudio){cloudAudio.pause();cloudAudio=null}
+    if(cloudAudio){cloudAudio.pause();cloudAudio.onended=null;cloudAudio.onerror=null;cloudAudio=null}
     if(window.speechSynthesis)speechSynthesis.cancel();
     const url=`https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(clean)}&le=zh`;
     const a=new Audio(url);
     a.playbackRate=Math.max(0.55,Math.min(1.2,rate<=0.6?0.75:rate>=1?1:0.9));
     cloudAudio=a;
-    a.onerror=()=>{if(allowFallback)sayLocal(clean,rate)};
-    a.play().catch(()=>{if(allowFallback)sayLocal(clean,rate)});
+    let done=false;
+    const finish=()=>{if(done)return;done=true;if(cloudAudio===a)cloudAudio=null;onEnd?.()};
+    a.onended=finish;
+    a.onerror=()=>{if(allowFallback)sayLocal(clean,rate,onEnd);else finish()};
+    a.play().catch(()=>{if(allowFallback)sayLocal(clean,rate,onEnd);else finish()});
     return true;
-  }catch(e){return allowFallback?sayLocal(clean,rate):false}
+  }catch(e){return allowFallback?sayLocal(clean,rate,onEnd):(onEnd?.(),false)}
 }
-function say(t,customRate){
+function say(t,customRate,onEnd){
   const clean=String(t).replace(/\s+/g,'').trim();
-  if(!clean)return;
+  if(!clean){onEnd?.();return}
   const rate=customRate||CFG.rate||0.8;
-  if(CFG.ttsMode==='online'){sayOnline(clean,rate,true);return}
-  if(CFG.ttsMode==='local'){sayLocal(clean,rate);return}
-  if(voice)sayLocal(clean,rate);
-  else sayOnline(clean,rate,true);
+  if(CFG.ttsMode==='online'){sayOnline(clean,rate,true,onEnd);return}
+  if(CFG.ttsMode==='local'){sayLocal(clean,rate,onEnd);return}
+  if(voice)sayLocal(clean,rate,onEnd);
+  else sayOnline(clean,rate,true,onEnd);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)say(b.dataset.say,b.dataset.rate?+b.dataset.rate:undefined)});
 const sayBtn=(t,label='Nghe')=>`<button type="button" class="say" data-say="${esc(t)}">${label}</button>`;
@@ -1844,6 +1854,7 @@ fetch('data/lessons.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
   const fab=document.getElementById('ai-fab'),
     panel=document.getElementById('ai-panel'),
     closeBtn=document.getElementById('ai-close-btn'),
+    voiceBtn=document.getElementById('ai-voice-btn'),
     pyBtn=document.getElementById('ai-py-btn'),
     clearBtn=document.getElementById('ai-clear-btn'),
     scSel=document.getElementById('ai-scenario'),
@@ -1853,6 +1864,12 @@ fetch('data/lessons.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
     scoreBtnEl=document.getElementById('ai-score-btn'),
     subEl=document.getElementById('ai-sub'),
     msgsEl=document.getElementById('ai-msgs'),
+    voiceBarEl=document.getElementById('ai-voice-bar'),
+    sttLangBtn=document.getElementById('ai-stt-lang'),
+    liveTextEl=document.getElementById('ai-live-text'),
+    stopTtsBtn=document.getElementById('ai-stop-tts'),
+    pttBtn=document.getElementById('ai-ptt-btn'),
+    pttLabelEl=document.getElementById('ai-ptt-label'),
     chipsEl=document.getElementById('ai-chips'),
     formEl=document.getElementById('ai-form'),
     inputEl=document.getElementById('ai-input'),
@@ -1860,11 +1877,13 @@ fetch('data/lessons.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
     sendBtnEl=document.getElementById('ai-send-btn');
 
   if(fab&&panel){
-    let aiState={open:false,showPy:true,scenario:'tutor',level:2,threads:{}};
+    let aiState={open:false,showPy:true,voiceMode:false,sttLang:'zh-CN',scenario:'tutor',level:2,threads:{}};
     try{
       const saved=JSON.parse(localStorage.getItem(AI_KEY)||'{}');
       if(saved&&typeof saved==='object'){
         if(typeof saved.showPy==='boolean')aiState.showPy=saved.showPy;
+        if(typeof saved.voiceMode==='boolean')aiState.voiceMode=saved.voiceMode;
+        if(saved.sttLang==='vi-VN'||saved.sttLang==='zh-CN')aiState.sttLang=saved.sttLang;
         if(saved.scenario&&SCENARIOS[saved.scenario])aiState.scenario=saved.scenario;
         if([1,2,3].includes(Number(saved.level)))aiState.level=Number(saved.level);
         if(saved.threads&&typeof saved.threads==='object')aiState.threads=saved.threads;
@@ -1875,6 +1894,8 @@ fetch('data/lessons.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
       try{
         localStorage.setItem(AI_KEY,JSON.stringify({
           showPy:aiState.showPy,
+          voiceMode:aiState.voiceMode,
+          sttLang:aiState.sttLang,
           scenario:aiState.scenario,
           level:aiState.level,
           threads:aiState.threads
@@ -1884,6 +1905,8 @@ fetch('data/lessons.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
 
     getAiSnapshot=()=>({
       showPy:aiState.showPy,
+      voiceMode:aiState.voiceMode,
+      sttLang:aiState.sttLang,
       scenario:aiState.scenario,
       level:aiState.level,
       threads:aiState.threads
@@ -1891,6 +1914,8 @@ fetch('data/lessons.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
     applyAiSnapshot=(snap,merge=true)=>{
       if(!snap||typeof snap!=='object')return;
       if(typeof snap.showPy==='boolean')aiState.showPy=snap.showPy;
+      if(typeof snap.voiceMode==='boolean')aiState.voiceMode=snap.voiceMode;
+      if(snap.sttLang==='vi-VN'||snap.sttLang==='zh-CN')aiState.sttLang=snap.sttLang;
       if(snap.scenario&&SCENARIOS[snap.scenario])aiState.scenario=snap.scenario;
       if([1,2,3].includes(+snap.level))aiState.level=+snap.level;
       if(snap.threads&&typeof snap.threads==='object'){
@@ -1905,6 +1930,7 @@ fetch('data/lessons.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
       }
       saveAi();
       syncPyUi();
+      syncVoiceUi();
       renderThread();
     };
 
@@ -1927,6 +1953,145 @@ fetch('data/lessons.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
         words:lws.map(w=>`${w.z} (${w.p}: ${w.v})`).join(', '),
         grammar:item.grammar.map(g=>g.p).join('; ')
       };
+    };
+
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    let activeAbort=null,chatRec=null,chatListening=false,lastVoiceText='',holdTimer=null,didHold=false;
+
+    const setLiveStatus=(text,isListening=false)=>{
+      if(!liveTextEl)return;
+      liveTextEl.textContent=text;
+      liveTextEl.classList.toggle('listening',!!isListening);
+    };
+
+    const setTtsSpeaking=on=>{
+      if(stopTtsBtn)stopTtsBtn.hidden=!on;
+      if(!chatListening&&aiState.voiceMode){
+        setLiveStatus(on?'🔊 Cô giáo đang đọc… (chạm mic để nói xen)':'Chạm hoặc giữ nút mic để nói…',false);
+      }
+    };
+
+    const stopAiSpeech=()=>{
+      stopSpeech();
+      setTtsSpeaking(false);
+    };
+
+    const speakAiReply=rawText=>{
+      if(!aiState.voiceMode)return;
+      const zh=extractZhForAudio(rawText);
+      if(!zh)return;
+      setTtsSpeaking(true);
+      say(zh,undefined,()=>setTtsSpeaking(false));
+    };
+
+    const syncVoiceUi=()=>{
+      if(voiceBtn){
+        voiceBtn.textContent=aiState.voiceMode?'Thoại: Bật':'Thoại: Tắt';
+        voiceBtn.classList.toggle('on-jade',aiState.voiceMode);
+        voiceBtn.classList.toggle('off',!aiState.voiceMode);
+        voiceBtn.setAttribute('aria-pressed',String(aiState.voiceMode));
+      }
+      if(voiceBarEl)voiceBarEl.hidden=!aiState.voiceMode;
+      if(sttLangBtn){
+        sttLangBtn.textContent=aiState.sttLang==='vi-VN'?'🇻🇳 Việt':'🇨🇳 Trung';
+      }
+      if(pttBtn){
+        pttBtn.disabled=!SR;
+        if(!SR&&pttLabelEl)pttLabelEl.textContent='Trình duyệt chưa hỗ trợ mic';
+      }
+      if(aiState.voiceMode&&!SR){
+        setLiveStatus('Trình duyệt chưa hỗ trợ thu âm (vẫn tự đọc tiếng AI).',false);
+      }else if(aiState.voiceMode&&!chatListening){
+        setLiveStatus('Chạm hoặc giữ nút mic để nói…',false);
+      }
+    };
+
+    const stopVoiceCapture=(abortOnly=false)=>{
+      if(!chatRec)return;
+      try{abortOnly?chatRec.abort():chatRec.stop()}catch(e){}
+    };
+
+    const startVoiceCapture=({autoSend=false}={})=>{
+      if(!SR)return;
+      if(chatListening){stopVoiceCapture(false);return}
+      stopAiSpeech();
+      if(activeAbort){activeAbort.abort();activeAbort=null}
+      lastVoiceText='';
+      try{
+        chatRec=new SR();
+        chatRec.lang=aiState.sttLang||'zh-CN';
+        chatRec.interimResults=true;
+        chatRec.maxAlternatives=1;
+      }catch(e){
+        setLiveStatus('Không khởi tạo được micro trên trình duyệt này.',false);
+        return;
+      }
+      chatListening=true;
+      micBtnEl?.classList.add('mic-pulse');
+      pttBtn?.classList.add('listening');
+      pttBtn?.setAttribute('aria-pressed','true');
+      if(pttLabelEl)pttLabelEl.textContent='Đang nghe… (thả hoặc bấm để gửi)';
+      if(micBtnEl)micBtnEl.title='Đang nghe… (bấm để dừng)';
+      setLiveStatus(aiState.sttLang==='vi-VN'?'Đang nghe tiếng Việt…':'Đang nghe tiếng Trung…',true);
+
+      chatRec.onresult=ev=>{
+        let finalStr='',interimStr='';
+        for(let i=0;i<(ev.results?.length||0);i++){
+          const r=ev.results[i];
+          const t=r?.[0]?.transcript||'';
+          if(r?.isFinal)finalStr+=t;
+          else interimStr+=t;
+        }
+        const combined=(finalStr||interimStr).trim();
+        if(combined){
+          lastVoiceText=combined;
+          setLiveStatus(combined,true);
+          if(!autoSend){
+            inputEl.value=combined;
+            autoGrow();
+          }
+        }
+      };
+
+      chatRec.onerror=ev=>{
+        const errCode=ev?.error||'';
+        if(errCode==='not-allowed'||errCode==='service-not-allowed'){
+          setLiveStatus('Bạn chưa cấp quyền Micro cho trang web này.',false);
+        }else if(errCode==='no-speech'){
+          setLiveStatus('Chưa nghe thấy giọng nói, bạn thử nói gần mic hơn nhé.',false);
+        }else if(errCode&&errCode!=='aborted'){
+          setLiveStatus('Lỗi micro tạm thời, hãy thử bấm lại nhé.',false);
+        }
+      };
+
+      chatRec.onend=()=>{
+        const spoken=lastVoiceText.trim();
+        chatListening=false;
+        chatRec=null;
+        micBtnEl?.classList.remove('mic-pulse');
+        pttBtn?.classList.remove('listening');
+        pttBtn?.setAttribute('aria-pressed','false');
+        if(pttLabelEl)pttLabelEl.textContent=SR?'Bấm hoặc giữ để nói':'Trình duyệt chưa hỗ trợ mic';
+        if(micBtnEl)micBtnEl.title='Nói qua Micro';
+        if(autoSend&&spoken){
+          setLiveStatus(`Đã nghe: “${spoken}”`,false);
+          sendChatMessage(spoken,{task:'chat'});
+        }else if(spoken){
+          inputEl?.focus();
+          setLiveStatus(`Đã chép: “${spoken}”`,false);
+        }else if(aiState.voiceMode&&liveTextEl?.classList.contains('listening')){
+          setLiveStatus('Chạm hoặc giữ nút mic để nói…',false);
+        }
+      };
+
+      try{chatRec.start()}catch(e){
+        chatListening=false;
+        chatRec=null;
+        micBtnEl?.classList.remove('mic-pulse');
+        pttBtn?.classList.remove('listening');
+        pttBtn?.setAttribute('aria-pressed','false');
+        setLiveStatus('Không mở được Micro. Hãy thử bấm lại.',false);
+      }
     };
 
     const syncPyUi=()=>{
@@ -1988,9 +2153,13 @@ fetch('data/lessons.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
       fab.setAttribute('aria-expanded',String(next));
       if(next){
         syncRoleBar();
+        syncVoiceUi();
         renderChips();
         scrollBottom();
-        setTimeout(()=>inputEl?.focus(),180);
+        if(!aiState.voiceMode)setTimeout(()=>inputEl?.focus(),180);
+      }else{
+        stopVoiceCapture(true);
+        stopAiSpeech();
       }
     };
 
@@ -2002,6 +2171,27 @@ fetch('data/lessons.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
         fab.focus();
       }
     });
+
+    voiceBtn?.addEventListener('click',()=>{
+      aiState.voiceMode=!aiState.voiceMode;
+      saveAi();
+      syncVoiceUi();
+      if(!aiState.voiceMode){
+        stopVoiceCapture(true);
+        stopAiSpeech();
+      }else{
+        setLiveStatus(SR?'Đã bật thoại hai chiều! Chạm hoặc giữ mic để nói.':'Đã bật tự đọc tiếng AI (trình duyệt chưa hỗ trợ thu âm).',false);
+      }
+    });
+
+    sttLangBtn?.addEventListener('click',()=>{
+      aiState.sttLang=aiState.sttLang==='vi-VN'?'zh-CN':'vi-VN';
+      saveAi();
+      syncVoiceUi();
+      setLiveStatus(aiState.sttLang==='vi-VN'?'Sẽ nghe tiếng Việt để hỏi bài…':'Sẽ nghe tiếng Trung để luyện thoại…',false);
+    });
+
+    stopTtsBtn?.addEventListener('click',stopAiSpeech);
 
     pyBtn?.addEventListener('click',()=>{
       aiState.showPy=!aiState.showPy;
@@ -2026,8 +2216,6 @@ fetch('data/lessons.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
       renderThread();
       inputEl?.focus();
     });
-
-    let activeAbort=null;
 
     const autoGrow=()=>{
       if(!inputEl)return;
@@ -2055,37 +2243,34 @@ fetch('data/lessons.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
 
     addEventListener('hashchange',()=>{if(panel.classList.contains('open'))renderChips()});
 
-    /* Nhập tiếng Trung bằng giọng nói ngay trong ô chat */
-    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    /* Nhập tiếng Trung/Việt bằng giọng nói: nút mic nhỏ + nút thoại hai chiều (nhấn giữ hoặc bấm) */
     if(SR&&micBtnEl){
       micBtnEl.hidden=false;
-      let chatRec=null,chatListening=false;
       micBtnEl.addEventListener('click',()=>{
-        if(chatListening){try{chatRec?.stop()}catch(e){}return}
-        chatRec=new SR();
-        chatRec.lang='zh-CN';
-        chatRec.interimResults=false;
-        chatListening=true;
-        micBtnEl.classList.add('mic-pulse');
-        micBtnEl.title='Đang nghe tiếng Trung… (bấm để dừng)';
-        chatRec.onresult=ev=>{
-          const text=ev.results?.[0]?.[0]?.transcript||'';
-          if(text){
-            inputEl.value=(inputEl.value?inputEl.value+' ':'')+text;
-            autoGrow();
-            inputEl.focus();
-          }
-        };
-        chatRec.onend=()=>{
-          chatListening=false;
-          micBtnEl.classList.remove('mic-pulse');
-          micBtnEl.title='Nói tiếng Trung qua Micro';
-        };
-        chatRec.onerror=()=>{
-          chatListening=false;
-          micBtnEl.classList.remove('mic-pulse');
-        };
-        try{chatRec.start()}catch(e){chatListening=false;micBtnEl.classList.remove('mic-pulse')}
+        startVoiceCapture({autoSend:aiState.voiceMode});
+      });
+    }
+    if(SR&&pttBtn){
+      pttBtn.addEventListener('pointerdown',e=>{
+        if(e.button!==0&&e.pointerType==='mouse')return;
+        didHold=false;
+        clearTimeout(holdTimer);
+        holdTimer=setTimeout(()=>{
+          didHold=true;
+          if(!chatListening)startVoiceCapture({autoSend:true});
+        },260);
+      });
+      const finishHold=()=>{
+        clearTimeout(holdTimer);
+        if(didHold&&chatListening){
+          stopVoiceCapture(false);
+        }
+      };
+      pttBtn.addEventListener('pointerup',finishHold);
+      pttBtn.addEventListener('pointercancel',()=>{clearTimeout(holdTimer);if(didHold)stopVoiceCapture(true)});
+      pttBtn.addEventListener('click',e=>{
+        if(didHold){didHold=false;e.preventDefault();return}
+        startVoiceCapture({autoSend:true});
       });
     }
 
@@ -2138,6 +2323,7 @@ fetch('data/lessons.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
           message:text,
           level:aiState.level,
           scenario:scKey,
+          voiceMode:aiState.voiceMode&&task==='chat',
           lessonTitle:lctx.title,
           lessonWords:scKey==='tutor'?lctx.words:'',
           lessonGrammar:scKey==='tutor'?lctx.grammar:'',
@@ -2163,6 +2349,9 @@ fetch('data/lessons.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
         saveAi();
         recordStudy(2);
         scrollBottom();
+        if(task==='chat'&&aiState.voiceMode&&panel.classList.contains('open')){
+          speakAiReply(fullReply);
+        }
       }catch(err){
         if(err&&err.name==='AbortError'){
           if(fullReply.trim()){
@@ -2210,6 +2399,7 @@ fetch('data/lessons.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
     });
 
     syncPyUi();
+    syncVoiceUi();
     renderThread();
   }
 }
