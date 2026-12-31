@@ -52,10 +52,11 @@ function buildLessonContextBlock(lessonTitle, lessonWords, lessonGrammar) {
   return parts.length ? `\nNGỮ CẢNH BÀI HỌC HIỆN TẠI:\n- ${parts.join('\n- ')}` : '';
 }
 
-function buildSystemInstruction({ level, scenario, task, lessonTitle, lessonWords, lessonGrammar }) {
+function buildSystemInstruction({ level, scenario, task, voiceMode, lessonTitle, lessonWords, lessonGrammar }) {
   const lvGuide = LEVEL_GUIDES[level] || LEVEL_GUIDES[2];
   const scGuide = SCENARIO_GUIDES[scenario] || SCENARIO_GUIDES.tutor;
   const lessonBlock = buildLessonContextBlock(lessonTitle, lessonWords, lessonGrammar);
+  const voiceBlock = voiceMode ? '\nCHẾ ĐỘ THOẠI TRỰC TIẾP HAI CHIỀU ĐANG BẬT:\n- Người học đang nói qua micro và sẽ nghe máy tự đọc câu chữ Hán của bạn.\n- Hãy trả lời THẬT NGẮN GỌN, tự nhiên như đang nói chuyện trực tiếp (chỉ 1–2 câu tiếng Trung súc tích, dễ nghe và dễ nhại theo).\n' : '';
 
   if (task === 'score_roleplay') {
     return `Bạn là "Cô giáo AI tiếng Trung" tận tâm trên trang web tự học "Từ số 0 đến HSK 3".
@@ -90,7 +91,7 @@ Hãy nhận xét rõ ràng, ngắn gọn theo ĐÚNG thứ tự các dòng sau:
   return `Bạn là "Cô giáo AI tiếng Trung" tận tâm trên trang web tự học "Từ số 0 đến HSK 3" dành cho người Việt.
 
 ${lvGuide}
-${scGuide}${lessonBlock ? `${lessonBlock}\n(Nếu phù hợp, hãy ưu tiên lồng ghép từ vựng/ngữ pháp của bài đang mở).` : ''}
+${scGuide}${voiceBlock}${lessonBlock ? `${lessonBlock}\n(Nếu phù hợp, hãy ưu tiên lồng ghép từ vựng/ngữ pháp của bài đang mở).` : ''}
 
 QUY TẮC TRÌNH BÀY BẮT BUỘC TRONG MỌI CÂU TRẢ LỜI:
 1. Nếu người học viết tiếng Trung có lỗi sai ngữ pháp, sai trật tự từ hoặc dùng từ chưa tự nhiên, hãy mở đầu nhẹ nhàng bằng:
@@ -188,6 +189,7 @@ export async function POST(request) {
   }
 
   const task = ['chat', 'score_roleplay', 'check_sentence'].includes(body.task) ? body.task : 'chat';
+  const voiceMode = Boolean(body.voiceMode);
   const message = String(body.message || '').trim().slice(0, 2400);
   if (!message) {
     return jsonResponse({ error: 'Nội dung tin nhắn không được để trống.' }, 400);
@@ -207,6 +209,7 @@ export async function POST(request) {
     level,
     scenario,
     task,
+    voiceMode,
     lessonTitle,
     lessonWords,
     lessonGrammar
